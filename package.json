@@ -1,0 +1,20 @@
+{
+  "name": "kantinninguys",
+  "version": "1.0.0",
+  "description": "Backend + database KantinNinGuys (Node.js + PostgreSQL)",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test",
+    "set-password": "node scripts/set-password.js",
+    "migrate-from-sqlite": "node --disable-warning=ExperimentalWarning scripts/migrate-from-sqlite.js"
+  },
+  "dependencies": {
+    "pg": "^8.23.1"
+  }
+}
