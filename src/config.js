@@ -1,11 +1,11 @@
-import path from 'node:path';
+﻿import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 // Muat .env sederhana (tanpa dependensi) bila ada
-const envFile = path.join(root, '.env');
+const envFile = path.join(root, '..', '.env');
 if (fs.existsSync(envFile)) {
   for (const line of fs.readFileSync(envFile, 'utf8').split(/\r?\n/)) {
     const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/);
@@ -35,3 +35,4 @@ export function makeConfig(overrides = {}) {
     ...overrides
   };
 }
+
