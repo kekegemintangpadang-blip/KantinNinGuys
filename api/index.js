@@ -30,6 +30,20 @@ async function getHandler() {
 }
 
 export default async function handler(req, res) {
+  const u = new URL(req.url, 'http://localhost');
+  const apiPath = u.searchParams.get('__path');
+  const uploadPath = u.searchParams.get('__upload');
+
+  if (apiPath !== null) {
+    u.searchParams.delete('__path');
+    const qs = u.searchParams.toString();
+    req.url = '/api/' + apiPath + (qs ? '?' + qs : '');
+  } else if (uploadPath !== null) {
+    u.searchParams.delete('__upload');
+    const qs = u.searchParams.toString();
+    req.url = '/uploads/' + uploadPath + (qs ? '?' + qs : '');
+  }
+
   const app = await getHandler();
   return app(req, res);
 }
