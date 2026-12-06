@@ -3,11 +3,13 @@ import { sha256 } from './auth.js';
 import { NOW_WIB } from './db.js';
 import { registerPublic } from './routes/public.js';
 import { registerAdmin, COOKIE } from './routes/admin.js';
+import { registerCustomer } from './routes/customer.js';
 
 export function createApp({ config, db }) {
   const router = new Router();
   registerPublic(router);
   registerAdmin(router);
+  registerCustomer(router);
 
   // Pembatas laju sederhana (in-memory) untuk endpoint publik
   const hits = new Map();
