@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#ff758f">
+    <meta name="robots" content="noindex">
+    <title>Dashboard Pemesanan - Admin KantinNinGuys</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: { extend: {
+                colors: { brandPink: '#ff758f', brandLightPink: '#fff0f3', brandSoftPink: '#ffb3c1', brandBorder: '#ffccd5', textDark: '#2d3748' },
+                fontFamily: { sans: ['Poppins', 'Quicksand', 'sans-serif'] }
+            } }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/mobile.css">
+    <script src="js/theme.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/tenants.js"></script>
+    <script src="js/auth.js"></script>
+    <style>
+        html.guard-pending body { visibility: hidden; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+    <script>
+        // Hanya admin yang sudah login yang boleh melihat halaman ini
+        document.documentElement.classList.add('guard-pending');
+        KNG_AUTH.ready.then(function () {
+            if (!KNG_AUTH.isAdmin()) location.replace('admin_login.html');
+            else document.documentElement.classList.remove('guard-pending');
+        });
+    </script>
+</head>
+<body class="bg-gray-50 dark:bg-slate-900 text-textDark dark:text-gray-100 font-sans antialiased min-h-screen flex flex-col transition-colors duration-300">
+
+    <header class="bg-white/90 dark:bg-slate-900/95 backdrop-blur-md sticky top-0 z-40 border-b border-gray-100 dark:border-slate-800 shadow-sm dark:shadow-none">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="bg-gradient-to-r from-brandPink to-brandSoftPink text-white px-4 py-2.5 rounded-2xl shadow-sm flex items-center space-x-2">
+                    <i class="fa-solid fa-utensils text-lg"></i>
+                    <span class="font-bold text-base tracking-wide hidden min-[400px]:inline">KantinNinGuys</span>
+                </div>
+                <span id="admin-tenant-badge" class="text-[11px] sm:text-xs font-semibold bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 px-3 py-1.5 rounded-full truncate">Admin</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <a href="analitik.html" class="shrink-0 h-10 px-3 sm:px-4 bg-brandLightPink dark:bg-slate-700 text-brandPink rounded-full flex items-center gap-2 text-xs sm:text-sm font-semibold hover:bg-brandBorder dark:hover:bg-slate-600 transition-all" aria-label="Dashboard analitik"><i class="fa-solid fa-chart-column"></i><span class="hidden sm:inline">Analitik</span></a>
+                <a href="index.html" class="shrink-0 h-10 px-3 sm:px-4 bg-gray-100 dark:bg-slate-700 text-gray-700 dark:text-gray-200 rounded-full flex items-center gap-2 text-xs sm:text-sm font-semibold hover:bg-gray-200 dark:hover:bg-slate-600 transition-all" aria-label="Lihat tampilan pelanggan"><i class="fa-solid fa-eye"></i><span class="hidden sm:inline">Tampilan Pelanggan</span></a>
+                <button onclick="adminKeluar()" class="shrink-0 h-10 px-3 sm:px-4 bg-rose-50 dark:bg-rose-950 text-rose-600 dark:text-rose-300 rounded-full flex items-center gap-2 text-xs sm:text-sm font-semibold hover:bg-rose-100 dark:hover:bg-rose-900 transition-all" aria-label="Keluar admin"><i class="fa-solid fa-right-from-bracket"></i><span class="hidden sm:inline">Keluar</span></button>
+                <button onclick="toggleDarkMode()" data-theme-toggle class="shrink-0 w-10 h-10 bg-gray-100 dark:bg-slate-700 text-gray-700 dark:text-amber-400 rounded-full flex items-center justify-center hover:bg-gray-200 dark:hover:bg-slate-600 transition-all shadow-sm" aria-label="Ganti mode gelap/terang">
+                    <i data-theme-icon class="fa-solid fa-moon text-base"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto px-4 sm:px-6 py-6 flex-grow w-full">
+        <h1 class="text-xl sm:text-2xl font-bold mb-1">Dashboard Pemesanan</h1>
+        <p id="admin-tenant-title" class="text-sm text-gray-500 dark:text-gray-400 mb-4"></p>
+
+        <!-- Tab: satu halaman untuk pesanan & menu -->
+        <div class="flex items-center gap-2 mb-6 border-b border-gray-200 dark:border-slate-700 pb-3 overflow-x-auto no-scrollbar" role="tablist">
+            <button id="tab-pesanan" role="tab" onclick="showTab('pesanan')" class="admin-tab px-4 py-2.5 rounded-xl text-sm font-semibold transition-all flex items-center gap-2">
+                <i class="fa-solid fa-clipboard-list"></i><span>Pesanan Masuk</span>
+                <span id="tab-badge" class="hidden text-[11px] font-bold bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full"></span>
+            </button>
+            <button id="tab-menu" role="tab" onclick="showTab('menu')" class="admin-tab px-4 py-2.5 rounded-xl text-sm font-semibold transition-all flex items-center gap-2">
+                <i class="fa-solid fa-sliders"></i><span>Kelola Menu</span>
+            </button>
+            <button id="tab-rekening" role="tab" onclick="showTab('rekening')" class="admin-tab px-4 py-2.5 rounded-xl text-sm font-semibold transition-all flex items-center gap-2">
+                <i class="fa-solid fa-building-columns"></i><span>Rekening</span>
+            </button>
+        </div>
+
+        <!-- ===== PANEL PESANAN MASUK ===== -->
+        <div id="panel-pesanan">
+            <div class="bg-amber-50 dark:bg-amber-950 text-amber-800 dark:text-amber-200 text-xs sm:text-sm rounded-2xl px-4 py-3 mb-5">
+                <i class="fa-solid fa-circle-info mr-1"></i>
+                Kamu hanya melihat pesanan <strong>untuk kantinmu sendiri</strong>. Pesanan dari semua perangkat pelanggan masuk ke sini dan <strong>diperbarui otomatis</strong> setiap beberapa detik.
+            </div>
+            <div id="filters" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-3"></div>
+            <div id="orders" class="space-y-4 mt-2"></div>
+        </div>
+
+        <!-- ===== PANEL REKENING TRANSFER ===== -->
+        <div id="panel-rekening" class="hidden">
+            <section class="bg-white dark:bg-slate-800 rounded-3xl p-4 sm:p-8 border border-gray-100 dark:border-slate-700 shadow-sm max-w-xl">
+                <h3 class="font-bold text-base sm:text-lg mb-1">Rekening Transfer Kantin</h3>
+                <p class="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mb-4">Pembeli yang memilih Transfer akan membayar ke rekening ini. Pastikan datanya benar.</p>
+                <div id="rek-summary" class="hidden space-y-3">
+                    <div class="bg-emerald-50 dark:bg-emerald-950 rounded-2xl px-4 py-3 space-y-0.5">
+                        <p class="text-xs font-semibold text-emerald-700 dark:text-emerald-300"><i class="fa-solid fa-circle-check mr-1"></i>Rekening aktif untuk pembayaran Transfer</p>
+                        <p id="rek-sum-bank" class="text-xs text-gray-600 dark:text-gray-300"></p>
+                        <p id="rek-sum-number" class="font-mono font-bold text-lg tracking-wide break-all"></p>
+                        <p id="rek-sum-holder" class="text-xs text-gray-600 dark:text-gray-300"></p>
+                    </div>
+                    <button type="button" onclick="editRekening()" class="bg-gray-100 dark:bg-slate-700 text-gray-700 dark:text-gray-100 px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-gray-200 dark:hover:bg-slate-600"><i class="fa-solid fa-pen mr-1"></i> Ubah Rekening</button>
+                </div>
+                <form id="rek-form" onsubmit="saveRekening(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs sm:text-sm font-semibold mb-1">Nama Bank / E-Wallet</label>
+                        <input type="text" id="rek-bank" maxlength="30" placeholder="Contoh: BCA, BRI, Mandiri, DANA" class="w-full px-3.5 py-2.5 bg-gray-50 dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-xl text-base sm:text-sm focus:ring-2 focus:ring-brandPink focus:outline-none" required>
+                    </div>
+                    <div>
+                        <label class="block text-xs sm:text-sm font-semibold mb-1">Nomor Rekening</label>
+                        <input type="text" id="rek-number" inputmode="numeric" maxlength="30" placeholder="Contoh: 1234567890" class="w-full px-3.5 py-2.5 bg-gray-50 dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-xl text-base sm:text-sm focus:ring-2 focus:ring-brandPink focus:outline-none" required>
+                    </div>
+                    <div>
+                        <label class="block text-xs sm:text-sm font-semibold mb-1">Atas Nama</label>
+                        <input type="text" id="rek-holder" maxlength="50" placeholder="Nama pemilik rekening" class="w-full px-3.5 py-2.5 bg-gray-50 dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-xl text-base sm:text-sm focus:ring-2 focus:ring-brandPink focus:outline-none" required>
+                    </div>
+                    <p id="rek-status" class="text-xs"></p>
+                    <button type="submit" class="bg-brandPink text-white px-6 py-2.5 rounded-xl text-sm font-semibold hover:bg-[#e05670] transition-all"><i class="fa-solid fa-floppy-disk mr-1"></i> Simpan Rekening</button>
+                    <button type="button" id="rek-cancel" onclick="loadRekening()" class="hidden ml-2 bg-gray-200 dark:bg-slate-600 text-gray-700 dark:text-gray-100 px-5 py-2.5 rounded-xl text-sm font-semibold">Batal</button>
+                </form>
+            </section>
+        </div>
+
+        <!-- ===== PANEL KELOLA MENU ===== -->
+        <div id="panel-menu" class="hidden">
+        <!-- Panel Admin (tampil hanya jika login admin berhasil) -->
+        <section id="admin-panel" class="bg-white dark:bg-slate-800 rounded-3xl p-4 sm:p-8 border-2 border-brandPink shadow-md mb-8">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b border-gray-100 dark:border-slate-700">
+                <div class="flex items-center space-x-3">
+                    <div class="bg-brandPink text-white w-10 h-10 rounded-xl flex items-center justify-center text-base">
+                        <i class="fa-solid fa-sliders"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-base sm:text-lg text-gray-800 dark:text-gray-100">Tambah / Edit Menu</h3>
+                        <p class="text-xs sm:text-sm text-gray-500 dark:text-gray-400">Tambah, edit, atau hapus menu khusus untuk kantinmu.</p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-xs sm:text-sm px-3 py-1.5 rounded-full font-medium">Admin Aktif</span>
+                </div>
+            </div>
+
+            <form id="admin-form" onsubmit="handleAddNewMenu(event)" class="space-y-4">
+                <input type="hidden" id="admin-edit-id" value="">
+                <div id="admin-edit-banner" class="hidden bg-sky-50 dark:bg-sky-950 text-sky-700 dark:text-sky-300 text-xs sm:text-sm px-4 py-2.5 rounded-xl font-medium">
+                    <i class="fa-solid fa-pen mr-1"></i> Mode edit: ubah data lalu klik "Simpan Perubahan". Foto boleh dikosongkan jika tidak ingin diganti.
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs sm:text-sm font-semibold mb-1 text-gray-700 dark:text-gray-300">Tenant Kantin (terkunci)</label>
+                        <input type="text" id="admin-tenant-label" readonly class="w-full px-3.5 py-2.5 bg-gray-100 dark:bg-slate-600 border border-gray-300 dark:border-slate-600 rounded-xl text-sm dark:text-gray-100 cursor-not-allowed">
+                        <input type="hidden" id="admin-tenant" value="">
+                    </div>
+                    <div>
+                        <label class="block text-xs sm:text-sm font-semibold mb-1 text-gray-700 dark:text-gray-300">Nama Menu</label>
+                        <input type="text" id="admin-name" placeholder="Nasi Ayam Geprek" class="w-full px-3.5 py-2.5 bg-gray-50 dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-xl text-sm dark:text-gray-100 focus:ring-2 focus:ring-brandPink focus:outline-none" required>
+                    </div>
+                    <div>
+                        <label class="block text-xs sm:text-sm font-semibold mb-1 text-gray-700 dark:text-gray-300">Kategori</label>
+                        <select id="admin-category" class="w-full px-3.5 py-2.5 bg-gray-50 dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-xl text-sm dark:text-gray-100 focus:ring-2 focus:ring-brandPink focus:outline-none">
+                            <option value="makanan-berat">Makanan Berat</option>
+                            <option value="camilan">Camilan</option>
+                            <option value="minuman">Minuman</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs sm:text-sm font-semibold mb-1 text-gray-700 dark:text-gray-300">Harga (Rp)</label>
+                        <input type="number" id="admin-price" placeholder="15000" class="w-full px-3.5 py-2.5 bg-gray-50 dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-xl text-sm dark:text-gray-100 focus:ring-2 focus:ring-brandPink focus:outline-none" required>
+                    </div>
+                    <div>
+                        <label class="block text-xs sm:text-sm font-semibold mb-1 text-gray-700 dark:text-gray-300">Foto Menu (dari Galeri)</label>
+                        <input type="file" id="admin-img" accept="image/*" onchange="previewAdminImg(this)" class="w-full text-xs text-gray-500 file:mr-3 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-brandPink file:text-white hover:file:bg-[#e05670] cursor-pointer bg-gray-50 dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-xl" required>
+                        <img id="admin-img-preview" alt="Preview foto menu" class="hidden mt-2 w-24 h-24 object-cover rounded-xl border border-gray-200 dark:border-slate-600 shadow-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs sm:text-sm font-semibold mb-1 text-gray-700 dark:text-gray-300">Deskripsi Ringkas</label>
+                    <input type="text" id="admin-desc" placeholder="Deskripsi rasa atau porsi..." class="w-full px-3.5 py-2.5 bg-gray-50 dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-xl text-sm dark:text-gray-100 focus:ring-2 focus:ring-brandPink focus:outline-none" required>
+                </div>
+                <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
+                    <button type="button" id="admin-cancel-btn" onclick="cancelEditMenu()" class="hidden bg-gray-200 dark:bg-slate-600 text-gray-700 dark:text-gray-100 px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-gray-300 transition-all">
+                        Batal
+                    </button>
+                    <button type="submit" id="admin-submit-btn" class="bg-brandPink text-white px-6 py-2.5 rounded-xl text-sm font-semibold hover:bg-[#e05670] transition-all">
+                        <i class="fa-solid fa-plus mr-1"></i> Tambahkan ke Kantin
+                    </button>
+                </div>
+            </form>
+        </section>
+
+
+        <section>
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="font-bold text-base sm:text-lg">Daftar Menu</h2>
+                <span id="menu-count" class="text-xs font-semibold bg-brandLightPink dark:bg-slate-700 text-brandPink px-3 py-1 rounded-full"></span>
+            </div>
+            <div id="menu-list" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4"></div>
+        </section>
+    
+        </div>
+    </main>
+
+    <footer class="bg-white dark:bg-slate-800 border-t border-gray-100 dark:border-slate-700 py-6 mt-10 text-center text-xs text-gray-500 dark:text-gray-400">
+        <p>KantinNinGuys Campus Canteen &copy; 2026 • Panel Admin</p>
+    </footer>
+
+    <style>
+        .admin-tab { background: #fff; color: #4b5563; border: 1px solid #e5e7eb; }
+        html.dark .admin-tab { background: #1e293b; color: #cbd5e1; border-color: #334155; }
+        .admin-tab.active, html.dark .admin-tab.active { background: #ff758f; color: #fff; border-color: #ff758f; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+    </style>
+
+    <script src="js/app.js"></script>
+    <script>
+        // ===== TAB =====
+        function showTab(name) {
+            if (name !== 'menu' && name !== 'rekening') name = 'pesanan';
+            ['pesanan', 'menu', 'rekening'].forEach(n => {
+                document.getElementById('panel-' + n).classList.toggle('hidden', name !== n);
+                document.getElementById('tab-' + n).classList.toggle('active', name === n);
+            });
+            try { history.replaceState(null, '', '#' + name); } catch (e) {}
+            if (name === 'pesanan') renderOrders();
+            else if (name === 'menu') loadMenu().then(renderAdminList).catch(e => { alert(e.message); renderAdminList(); });
+            else loadRekening();
+        }
+
+        function updateTabBadge(orders) {
+            const pending = orders.filter(o => !o.status || o.status === 'menunggu').length;
+            const b = document.getElementById('tab-badge');
+            if (!b) return;
+            b.innerText = pending;
+            b.classList.toggle('hidden', pending === 0);
+        }
+
+        // ===== PESANAN MASUK =====
+        const STATUS = {
+            menunggu: { label: 'Menunggu', badge: 'bg-amber-100 text-amber-700' },
+            berhasil: { label: 'Berhasil', badge: 'bg-emerald-100 text-emerald-700' },
+            ditolak:  { label: 'Ditolak',  badge: 'bg-rose-100 text-rose-700' }
+        };
+        let activeFilter = 'semua';
+
+        function esc(v) {
+            return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        }
+        function money(n) { return 'Rp ' + (Number(n) || 0).toLocaleString('id-ID'); }
+        // Tenant milik admin yang sedang login (diambil dari sesi bertanda tangan)
+        function myTenant() { return KNG_AUTH.getTenant(); }
+        let ORDERS = [];   // pesanan tenant ini, diambil dari server
+        function readOrders() { return ORDERS; }
+        function statusOf(o) { return STATUS[o.status] ? o.status : 'menunggu'; }
+
+        function waLink(phone) {
+            let d = String(phone || '').replace(/[^0-9]/g, '');
+            if (d.startsWith('0')) d = '62' + d.slice(1);
+            return 'https://wa.me/' + d;
+        }
+
+        function setFilter(f) { activeFilter = f; renderOrders(); }
+
+        function renderFilters(orders) {
+            updateTabBadge(orders);
+            const counts = { semua: orders.length, menunggu: 0, berhasil: 0, ditolak: 0 };
+            orders.forEach(o => counts[statusOf(o)]++);
+            const tabs = [['semua', 'Semua'], ['menunggu', 'Menunggu'], ['berhasil', 'Berhasil'], ['ditolak', 'Ditolak']];
+            document.getElementById('filters').innerHTML = tabs.map(([k, label]) => {
+                const on = k === activeFilter;
+                return `<button onclick="setFilter('${k}')" class="whitespace-nowrap px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all ${on ? 'bg-brandPink text-white shadow-sm' : 'bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 text-gray-600 dark:text-gray-300'}">${label} (${counts[k]})</button>`;
+            }).join('');
+        }
+
+        async function renderOrders() {
+            if (!KNG_AUTH.isAdmin()) { location.replace('admin_login.html'); return; }
+            try { ORDERS = await KNG_API.get('/api/admin/orders'); }
+            catch (err) {
+                if (err.status === 401) { location.replace('admin_login.html'); return; }
+                if (!ORDERS.length) { document.getElementById('orders').innerHTML = '<p class="text-center text-sm text-rose-600 py-8">' + esc(err.message) + '</p>'; return; }
+            }
+            const orders = readOrders();
+            renderFilters(orders);
+            const box = document.getElementById('orders');
+            const list = orders.map((o) => ({ o, idx: o.id })).filter(x => activeFilter === 'semua' || statusOf(x.o) === activeFilter);
+
+            if (!list.length) {
+                box.innerHTML = `<div class="bg-white dark:bg-slate-800 rounded-3xl p-10 text-center border border-gray-100 dark:border-slate-700">
+                    <i class="fa-solid fa-receipt text-5xl text-gray-300 dark:text-slate-600 mb-3"></i>
+                    <p class="text-sm text-gray-500 dark:text-gray-400">Belum ada pesanan untuk filter ini.</p></div>`;
+                return;
+            }
+
+            box.innerHTML = list.map(({ o, idx }) => {
+                const st = statusOf(o);
+                const isCash = o.payment === 'Cash';
+                                const total = Number(o.summary && o.summary.total) || 0;
+                const items = Array.isArray(o.items) ? o.items.map(i => `${esc(i.name)} (${Number(i.qty) || 1}x)`).join(', ') : '-';
+                const proof = o.paymentProof ? `<a href="${esc(o.paymentProof)}" target="_blank" rel="noopener" class="block mt-3"><img src="${esc(o.paymentProof)}" alt="Bukti transfer" class="max-h-48 rounded-xl border border-gray-200 dark:border-slate-600"><span class="text-xs text-brandPink underline">Buka bukti transfer</span></a>` : (o.payment === 'Transfer' ? '<p class="text-xs text-gray-400 mt-3">Bukti transfer sudah tidak tersimpan (pesanan lama).</p>' : '');
+                const actions = st === 'menunggu' ? `
+                    <div class="flex gap-2 mt-3">
+                        <button onclick="updateStatus('${esc(idx)}', 'berhasil')" class="flex-1 sm:flex-none bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all"><i class="fa-solid fa-check mr-1"></i>${isCash ? 'Tandai Lunas' : 'Terima'}</button>
+                        <button onclick="updateStatus('${esc(idx)}', 'ditolak')" class="flex-1 sm:flex-none bg-rose-500 hover:bg-rose-600 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all"><i class="fa-solid fa-xmark mr-1"></i>Tolak</button>
+                    </div>` : `
+                    <div class="mt-3"><button onclick="updateStatus('${esc(idx)}', 'menunggu')" class="text-xs text-gray-500 dark:text-gray-400 underline">Kembalikan ke Menunggu</button></div>`;
+                return `
+                <div class="bg-white dark:bg-slate-800 rounded-3xl p-4 sm:p-5 border border-gray-100 dark:border-slate-700 shadow-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="font-bold text-sm sm:text-base break-all">${esc(o.id || '-')}</h3>
+                        <span class="text-xs font-bold px-3 py-1 rounded-full ${STATUS[st].badge}">${STATUS[st].label.toUpperCase()}</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 mt-3 text-xs sm:text-sm text-gray-600 dark:text-gray-300">
+                        <p><span class="font-semibold">Pemesan:</span> ${esc(o.name || '-')}</p>
+                        <p><span class="font-semibold">WhatsApp:</span> ${o.phone ? `<a class="text-brandPink underline" target="_blank" rel="noopener" href="${esc(waLink(o.phone))}">${esc(o.phone)}</a>` : '-'}</p>
+                        <p><span class="font-semibold">Metode:</span> ${esc(o.payment || '-')}</p>
+                        <p><span class="font-semibold">Total:</span> <span class="text-brandPink font-bold">${money(total)}</span></p>
+                        <p class="sm:col-span-2 break-words"><span class="font-semibold">Pesanan:</span> ${items}</p>
+                        ${o.note ? `<p class="sm:col-span-2 break-words"><span class="font-semibold">Catatan:</span> ${esc(o.note)}</p>` : ''}
+                        <p class="sm:col-span-2 text-gray-400">${esc(o.date || '')}</p>
+                    </div>
+                    ${proof}
+                    ${actions}
+                </div>`;
+            }).join('');
+        }
+
+        async function updateStatus(idx, newStatus) {
+            if (!KNG_AUTH.isAdmin()) { location.replace('admin_login.html'); return; }
+            const o = ORDERS.find(x => x && x.id === idx);
+            if (!o) { alert('Pesanan tidak ditemukan.'); return; }
+            const text = { berhasil: 'Terima pesanan', ditolak: 'Tolak pesanan', menunggu: 'Kembalikan status ke Menunggu untuk' };
+            if (!confirm(`${text[newStatus]} pesanan ${o.id}?`)) return;
+            try { await KNG_API.patch('/api/admin/orders/' + encodeURIComponent(o.id) + '/status', { status: newStatus }); }
+            catch (err) {
+                if (err.status === 401) { location.replace('admin_login.html'); return; }
+                alert(err.message || 'Gagal mengubah status.'); return;
+            }
+            renderOrders();
+        }
+        // ===== KELOLA MENU =====
+        const isAdminUser = () => KNG_AUTH.isAdmin();
+        // Menu yang boleh dikelola = hanya milik tenant sendiri
+        const ownMenu = () => getStoredMenu().filter(m => m.tenant === myTenant());
+        const MAX_MENU_IMG_BYTES = 5 * 1024 * 1024; // maksimal 5 MB per foto
+
+        // Pratinjau foto yang dipilih
+        function previewAdminImg(input) {
+            const file = input.files && input.files[0];
+            const preview = document.getElementById('admin-img-preview');
+            if (!file) { preview.classList.add('hidden'); return; }
+            if (!file.type.startsWith('image/')) {
+                alert('File harus berupa gambar dari galeri.');
+                input.value = ''; preview.classList.add('hidden'); return;
+            }
+            if (file.size > MAX_MENU_IMG_BYTES) {
+                alert('Ukuran foto maksimal 5 MB. Pilih foto yang lebih kecil.');
+                input.value = ''; preview.classList.add('hidden'); return;
+            }
+            preview.src = URL.createObjectURL(file);
+            preview.classList.remove('hidden');
+        }
+
+        // Perkecil foto (maks 640px) lalu ubah ke data URL sebelum dikirim ke server
+        function fileToCompressedDataUrl(file, maxDim = 640, quality = 0.75) {
+            return new Promise((resolve, reject) => {
+                const url = URL.createObjectURL(file);
+                const img = new Image();
+                img.onload = () => {
+                    const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+                    const canvas = document.createElement('canvas');
+                    canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+                    canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+                    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                    URL.revokeObjectURL(url);
+                    resolve(canvas.toDataURL('image/jpeg', quality));
+                };
+                img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Foto tidak dapat dibuka.')); };
+                img.src = url;
+            });
+        }
+
+        function editMenu(id) {
+            if (!isAdminUser()) return;
+            const item = getStoredMenu().find(m => m.id === id);
+            if (!item || item.tenant !== myTenant()) return;
+            document.getElementById('admin-edit-id').value = item.id;
+            document.getElementById('admin-tenant').value = myTenant();
+            document.getElementById('admin-name').value = item.name;
+            document.getElementById('admin-category').value = item.category;
+            document.getElementById('admin-price').value = item.price;
+            document.getElementById('admin-desc').value = item.desc;
+            const fileInput = document.getElementById('admin-img');
+            fileInput.value = '';
+            fileInput.required = false; // foto lama dipakai jika tidak diganti
+            const preview = document.getElementById('admin-img-preview');
+            preview.src = item.img;
+            preview.classList.remove('hidden');
+            document.getElementById('admin-edit-banner').classList.remove('hidden');
+            document.getElementById('admin-cancel-btn').classList.remove('hidden');
+            document.getElementById('admin-submit-btn').innerHTML = '<i class="fa-solid fa-floppy-disk mr-1"></i> Simpan Perubahan';
+            document.getElementById('admin-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function cancelEditMenu() {
+            const form = document.getElementById('admin-form');
+            if (!form) return;
+            form.reset();
+            document.getElementById('admin-tenant').value = myTenant() || '';
+            document.getElementById('admin-tenant-label').value = tenantName(myTenant()) || '';
+            document.getElementById('admin-edit-id').value = '';
+            document.getElementById('admin-img').required = true;
+            document.getElementById('admin-img-preview').classList.add('hidden');
+            document.getElementById('admin-edit-banner').classList.add('hidden');
+            document.getElementById('admin-cancel-btn').classList.add('hidden');
+            document.getElementById('admin-submit-btn').innerHTML = '<i class="fa-solid fa-plus mr-1"></i> Tambahkan ke Kantin';
+        }
+
+        async function handleAddNewMenu(e) {
+            e.preventDefault();
+            const editId = document.getElementById('admin-edit-id').value;
+            const fileInput = document.getElementById('admin-img');
+            const file = fileInput.files && fileInput.files[0];
+
+            if (!file && !editId) { alert('Silakan pilih foto menu dari galeri!'); return; }
+            if (file && !file.type.startsWith('image/')) { alert('File harus berupa gambar.'); return; }
+            if (file && file.size > MAX_MENU_IMG_BYTES) { alert('Ukuran foto maksimal 5 MB.'); return; }
+
+            let imgData = null;
+            if (file) {
+                try {
+                    imgData = await fileToCompressedDataUrl(file);
+                } catch (err) {
+                    alert(err.message || 'Foto gagal diproses.');
+                    return;
+                }
+            }
+
+            const payload = {
+                name: document.getElementById('admin-name').value,
+                category: document.getElementById('admin-category').value,
+                price: parseInt(document.getElementById('admin-price').value),
+                desc: document.getElementById('admin-desc').value
+            };
+            if (imgData) payload.img = imgData;   // kosong saat edit = foto lama dipertahankan
+
+            const submitBtn = document.getElementById('admin-submit-btn');
+            submitBtn.disabled = true;
+            try {
+                const saved = editId
+                    ? await KNG_API.put('/api/admin/menu/' + encodeURIComponent(editId), payload)
+                    : await KNG_API.post('/api/admin/menu', payload);
+                await loadMenu();
+                // Sinkronkan data menu yang sudah ada di keranjang perangkat ini
+                if (editId) saveCart(getCart().map(c => c.id === editId ? { ...c, ...saved, qty: c.qty } : c));
+            } catch (err) {
+                if (err.status === 401) { location.replace('admin_login.html'); return; }
+                alert(err.message || 'Gagal menyimpan menu.');
+                return;
+            } finally { submitBtn.disabled = false; }
+
+            renderAdminList();
+            alert(editId ? 'Menu berhasil diperbarui!' : 'Menu baru berhasil ditambahkan ke kantin!');
+            cancelEditMenu();
+        }
+
+        // ===== DAFTAR MENU (admin) =====
+        function renderAdminList() {
+            const list = ownMenu();
+            const box = document.getElementById('menu-list');
+            document.getElementById('menu-count').innerText = list.length + ' menu';
+            if (!list.length) {
+                box.innerHTML = '<p class="col-span-full text-center text-sm text-gray-500 dark:text-gray-400 py-8">Belum ada menu. Tambahkan menu pertama lewat form di atas.</p>';
+                return;
+            }
+            box.innerHTML = list.map(item => `
+                <div class="bg-white dark:bg-slate-800 rounded-2xl overflow-hidden border border-gray-100 dark:border-slate-700 shadow-sm flex flex-col">
+                    <img src="${escapeHtml(item.img)}" alt="${escapeHtml(item.name)}" class="w-full h-32 object-cover">
+                    <div class="p-3 flex-grow">
+                        <span class="text-[10px] font-bold uppercase text-brandPink">Kantin ${escapeHtml(String(item.tenant))}</span>
+                        <h4 class="font-bold text-sm text-gray-800 dark:text-gray-100 line-clamp-1">${escapeHtml(item.name)}</h4>
+                        <p class="text-xs text-gray-500 dark:text-gray-400 line-clamp-2">${escapeHtml(item.desc)}</p>
+                        <p class="font-bold text-sm text-brandPink mt-1">Rp ${(Number(item.price) || 0).toLocaleString('id-ID')}</p>
+                    </div>
+                    <div class="p-3 pt-0 flex gap-2">
+                        <button onclick="editMenu('${escapeHtml(item.id)}')" class="flex-1 bg-sky-50 dark:bg-sky-950 text-sky-600 dark:text-sky-300 hover:bg-sky-100 py-2 rounded-xl text-xs font-semibold"><i class="fa-solid fa-pen mr-1"></i>Edit</button>
+                        <button onclick="deleteMenu('${escapeHtml(item.id)}')" class="flex-1 bg-rose-50 dark:bg-rose-950 text-rose-600 dark:text-rose-300 hover:bg-rose-100 py-2 rounded-xl text-xs font-semibold"><i class="fa-solid fa-trash mr-1"></i>Hapus</button>
+                    </div>
+                </div>`).join('');
+        }
+
+        async function deleteMenu(menuId) {
+            if (!isAdminUser()) return;
+            const menuList = getStoredMenu();
+            const item = menuList.find(m => m.id === menuId);
+            if (!item || item.tenant !== myTenant()) return;
+            if (!confirm(`Hapus menu "${item.name}"? Tindakan ini tidak bisa dibatalkan.`)) return;
+            try { await KNG_API.del('/api/admin/menu/' + encodeURIComponent(menuId)); await loadMenu(); }
+            catch (err) { alert(err.message || 'Gagal menghapus menu.'); return; }
+            saveCart(getCart().filter(c => c.id !== menuId)); // bersihkan dari keranjang pelanggan
+            cancelEditMenu();
+            renderAdminList();
+        }
+
+        
+        // ===== REKENING TRANSFER =====
+        async function loadRekening() {
+            let p = { bank: '', number: '', holder: '' };
+            const saveBtn = document.querySelector('#rek-form button[type="submit"]');
+            if (saveBtn) saveBtn.disabled = true;   // cegah simpan sebelum data rekening termuat
+            try { p = await KNG_API.get('/api/admin/payment'); }
+            catch (e) { if (e.status === 401) { location.replace('admin_login.html'); return; } }
+            finally { if (saveBtn) saveBtn.disabled = false; }
+            const ok = p.bank && p.number && p.holder;
+            document.getElementById('rek-bank').value = p.bank;
+            document.getElementById('rek-number').value = p.number;
+            document.getElementById('rek-holder').value = p.holder;
+            // Sudah terisi -> tampil ringkasan saja (form tidak menempel terus)
+            document.getElementById('rek-summary').classList.toggle('hidden', !ok);
+            document.getElementById('rek-form').classList.toggle('hidden', !!ok);
+            document.getElementById('rek-cancel').classList.add('hidden');
+            document.getElementById('rek-sum-bank').textContent = p.bank;
+            document.getElementById('rek-sum-number').textContent = p.number;
+            document.getElementById('rek-sum-holder').textContent = 'a.n. ' + p.holder;
+            const st = document.getElementById('rek-status');
+            st.className = 'text-xs text-amber-600 font-semibold';
+            st.textContent = ok ? '' : 'Belum diisi: pembeli belum bisa memilih Transfer ke kantinmu.';
+        }
+        function editRekening() {
+            document.getElementById('rek-summary').classList.add('hidden');
+            document.getElementById('rek-form').classList.remove('hidden');
+            document.getElementById('rek-cancel').classList.remove('hidden');
+            document.getElementById('rek-status').textContent = '';
+        }
+        async function saveRekening(e) {
+            e.preventDefault();
+            if (!KNG_AUTH.isAdmin()) { location.replace('admin_login.html'); return; }
+            const bank = document.getElementById('rek-bank').value.trim();
+            const number = document.getElementById('rek-number').value.replace(/\s+/g, '');
+            const holder = document.getElementById('rek-holder').value.trim();
+            if (!/^[0-9]{5,25}$/.test(number)) { alert('Nomor rekening harus berupa angka (5-25 digit).'); return; }
+            try { await KNG_API.put('/api/admin/payment', { bank, number, holder }); }
+            catch (err) { alert(err.message || 'Gagal menyimpan rekening.'); return; }
+            loadRekening();
+            alert('Rekening berhasil disimpan.');
+        }
+
+        function adminKeluar() {
+            if (!confirm('Keluar dari akun admin?')) return;
+            KNG_AUTH.logout().then(() => location.replace('admin_login.html'));
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await KNG_AUTH.ready;
+            const t = myTenant();
+            if (!t) { location.replace('admin_login.html'); return; }
+            const nm = tenantName(t) || t;
+            document.getElementById('admin-tenant-badge').innerText = 'Admin ' + nm;
+            document.getElementById('admin-tenant-title').innerText = nm + ' — hanya pesanan & menu kantin ini yang tampil.';
+            document.getElementById('admin-tenant').value = t;
+            document.getElementById('admin-tenant-label').value = nm;
+            const h = location.hash.replace('#', '');
+            showTab(h === 'menu' || h === 'rekening' ? h : 'pesanan');
+        });
+        // Pesanan baru dari pelanggan muncul otomatis (polling tiap 15 detik)
+        setInterval(() => {
+            const panel = document.getElementById('panel-pesanan');
+            if (!document.hidden && panel && !panel.classList.contains('hidden') && KNG_AUTH.isAdmin()) renderOrders();
+        }, 15000);
+    </script>
+</body>
+</html>
