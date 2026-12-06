@@ -6,7 +6,7 @@
 let currentTenant = 'all';
 let currentCategory = 'all';
 
-// --- FUNGSI LOCAL STORAGE ---
+// --- DATA MENU ---
 // Menu diambil dari server (database) dan disimpan di memori selama halaman terbuka
 let MENU_CACHE = [];
 function getStoredMenu() { return MENU_CACHE; }
@@ -22,12 +22,13 @@ function escapeHtml(value) {
     ));
 }
 
+// Keranjang disimpan di server lewat KNG_STORE (js/store.js), bukan localStorage
 function getCart() {
-    return JSON.parse(localStorage.getItem('kng_cart')) || [];
+    return window.KNG_STORE ? KNG_STORE.getCart() : [];
 }
 
 function saveCart(cart) {
-    localStorage.setItem('kng_cart', JSON.stringify(cart));
+    if (window.KNG_STORE) KNG_STORE.setCart(cart);
     updateCartBadge();
 }
 
@@ -93,7 +94,8 @@ function renderMenu() {
 }
 
 // Tambah Item ke Keranjang
-function addToCart(menuId) {
+async function addToCart(menuId) {
+    if (window.KNG_STORE) await KNG_STORE.ready();
     const menuList = getStoredMenu();
     const item = menuList.find(m => m.id === menuId);
     if (!item) return;
@@ -129,7 +131,7 @@ function filterCategory(cat, btnElement) {
 
 // Run On Load
 document.addEventListener('DOMContentLoaded', () => {
-    updateCartBadge();
+    if (window.KNG_STORE) KNG_STORE.ready().then(updateCartBadge);
     loadMenu().then(renderMenu).catch(err => {
         const grid = document.getElementById('menu-grid');
         if (grid) grid.innerHTML = '<p class="col-span-full text-center text-sm text-rose-600 py-10">' + escapeHtml(err.message || 'Gagal memuat menu.') + '</p>';
