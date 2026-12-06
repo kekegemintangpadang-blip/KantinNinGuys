@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#ff758f">
+    <meta name="robots" content="noindex">
+    <title>Dashboard Analitik - KantinNinGuys</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: { extend: {
+                colors: { brandPink: '#ff758f', brandLightPink: '#fff0f3', brandSoftPink: '#ffb3c1', brandBorder: '#ffccd5', textDark: '#2d3748' },
+                fontFamily: { sans: ['Poppins', 'Quicksand', 'sans-serif'] }
+            } }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/mobile.css">
+    <script src="js/theme.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/tenants.js"></script>
+    <script src="js/auth.js"></script>
+    <style>
+        html.guard-pending body { visibility: hidden; }
+        .bar-grow { transition: height .6s ease, width .6s ease; }
+    </style>
+    <script>
+        // Hanya admin yang sudah login yang boleh melihat halaman ini
+        document.documentElement.classList.add('guard-pending');
+        KNG_AUTH.ready.then(function () {
+            if (!KNG_AUTH.isAdmin()) location.replace('admin_login.html');
+            else document.documentElement.classList.remove('guard-pending');
+        });
+    </script>
+</head>
+<body class="bg-gray-50 dark:bg-slate-900 text-textDark dark:text-gray-100 font-sans antialiased min-h-screen flex flex-col transition-colors duration-300">
+
+    <header class="bg-white/90 dark:bg-slate-900/95 backdrop-blur-md sticky top-0 z-40 border-b border-gray-100 dark:border-slate-800 shadow-sm dark:shadow-none">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-2">
+            <div class="bg-gradient-to-r from-brandPink to-brandSoftPink text-white px-4 py-2.5 rounded-2xl shadow-sm flex items-center space-x-2">
+                <i class="fa-solid fa-utensils text-lg"></i>
+                <span class="font-bold text-base tracking-wide hidden min-[400px]:inline">KantinNinGuys</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <a href="admin.html" class="h-10 px-3 sm:px-4 bg-gray-100 dark:bg-slate-700 text-gray-700 dark:text-gray-200 rounded-full flex items-center gap-2 text-xs sm:text-sm font-semibold hover:bg-gray-200 dark:hover:bg-slate-600 transition-all"><i class="fa-solid fa-clipboard-list"></i><span class="hidden sm:inline">Pesanan Masuk</span></a>
+                <button onclick="toggleDarkMode()" data-theme-toggle class="w-10 h-10 bg-gray-100 dark:bg-slate-700 text-gray-700 dark:text-amber-400 rounded-full flex items-center justify-center hover:bg-gray-200 dark:hover:bg-slate-600 transition-all shadow-sm" aria-label="Ganti mode gelap/terang">
+                    <i data-theme-icon class="fa-solid fa-moon text-base"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto px-4 sm:px-6 py-6 flex-grow w-full">
+        <h1 class="text-xl sm:text-3xl font-bold mb-1">Dashboard Analitik</h1>
+        <p id="periode" class="text-sm text-gray-500 dark:text-gray-400 mb-1">Memuat data...</p>
+        <p class="text-xs text-gray-500 dark:text-gray-400 mb-6">Sumber data: database KantinNinGuys. Setiap kotak di bawah adalah satu query UAS Basis Data (Query 1 sampai 11), dengan dasar hitung yang tertulis di kotaknya.</p>
+
+        <p id="error" class="hidden mb-4 text-sm font-semibold text-rose-600 bg-rose-50 dark:bg-rose-950 dark:text-rose-300 rounded-xl px-4 py-3"></p>
+
+        <h2 class="text-sm font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-3">Overview</h2>
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+            <div id="c1" class="card"></div><div id="c2" class="card"></div><div id="c3" class="card"></div>
+        </section>
+
+        <h2 class="text-sm font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-3">Trend dan Category</h2>
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+            <div id="c4" class="card"></div><div id="c5" class="card"></div>
+            <div id="c8" class="card"></div><div id="c11" class="card"></div>
+        </section>
+
+        <h2 class="text-sm font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-3">Performance</h2>
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+            <div id="c6" class="card"></div><div id="c10" class="card"></div>
+            <div id="c9" class="card lg:col-span-2"></div>
+        </section>
+
+        <h2 class="text-sm font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-3">Status Operasional</h2>
+        <section class="mb-4"><div id="c7" class="card"></div></section>
+    </main>
+
+    <script>
+        const rp = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+        const BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+        const KAT = { 'camilan': ['Camilan', '#10b981'], 'makanan-berat': ['Makanan Berat', '#f97316'], 'minuman': ['Minuman', '#3b82f6'] };
+        const WARNA_BAYAR = { 'Transfer': '#0b2559', 'Cash': '#f97316' };
+        const WARNA_STATUS = { 'berhasil': '#10b981', 'menunggu': '#f59e0b', 'ditolak': '#ef4444' };
+        const PAL = ['#0b2559', '#14b8a6', '#f97316', '#8b5cf6', '#ec4899', '#fbbf24', '#3b82f6', '#34d399', '#fb923c', '#64748b'];
+        const $ = (id) => document.getElementById(id);
+        const n = (v) => Number(v) || 0;
+        const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+
+        // Kotak query: judul + dasar hitung; mengembalikan elemen isi
+        function card(id, no, judul, dasar) {
+            const c = $(id);
+            c.className = c.className + ' bg-white dark:bg-slate-800 rounded-2xl shadow-sm p-5';
+            c.appendChild(el('p', 'text-[11px] font-semibold uppercase text-brandPink', 'Query ' + no));
+            c.appendChild(el('h3', 'font-bold text-sm mb-1', judul));
+            c.appendChild(el('p', 'text-xs text-gray-500 dark:text-gray-400 mb-4', dasar));
+            const body = el('div'); c.appendChild(body); return body;
+        }
+        function bars(body, rows, label, value, fmt, colorOf) {   // batang horizontal
+            const max = Math.max(1, ...rows.map(r => n(r[value])));
+            const wrap = el('div', 'space-y-3');
+            rows.forEach((r, i) => {
+                const row = el('div', 'flex items-center gap-3 text-sm');
+                row.appendChild(el('span', 'w-28 sm:w-36 shrink-0 text-right text-gray-700 dark:text-gray-300', label(r)));
+                const track = el('div', 'flex-1 h-6'); const bar = el('div', 'h-6 rounded-md bar-grow');
+                bar.style.background = colorOf(r, i); bar.style.width = Math.max(3, n(r[value]) / max * 100) + '%';
+                track.appendChild(bar); row.appendChild(track);
+                row.appendChild(el('span', 'w-24 shrink-0 font-bold text-xs', fmt(r)));
+                wrap.appendChild(row);
+            });
+            body.appendChild(wrap);
+        }
+        function table(body, cols, rows) {
+            const wrap = el('div', 'overflow-x-auto'); const tb = el('table', 'w-full text-sm text-left');
+            const hr = el('tr', 'border-b border-gray-200 dark:border-slate-600 text-xs uppercase text-gray-500 dark:text-gray-400');
+            cols.forEach(c => hr.appendChild(el('th', 'py-2 pr-4 font-semibold' + (c.num ? ' text-right' : ''), c.h)));
+            tb.appendChild(hr);
+            rows.forEach(r => {
+                const tr = el('tr', 'border-b border-gray-100 dark:border-slate-700');
+                cols.forEach(c => tr.appendChild(el('td', 'py-2 pr-4' + (c.num ? ' text-right font-semibold' : ''), c.f(r))));
+                tb.appendChild(tr);
+            });
+            wrap.appendChild(tb); body.appendChild(wrap);
+        }
+
+        function render(d) {
+            const tgl = (ms) => new Date(ms).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' });
+            $('periode').textContent = d.info.total ? 'Periode data: ' + tgl(d.info.awal) + ' - ' + tgl(d.info.akhir) + ' (' + n(d.info.total) + ' pesanan)' : 'Belum ada pesanan.';
+
+            // Query 1-3 Overview
+            let b = card('c1', 1, 'Total pendapatan Oktober - Desember 2026', 'Hanya pesanan berstatus berhasil.');
+            b.appendChild(el('p', 'text-2xl font-bold', rp(d.q1[0].total_pendapatan_rp)));
+            b = card('c2', 2, 'Jumlah pesanan per status', 'Semua pesanan (semua status), dihitung per kantin, bukan per checkout.');
+            d.q2.forEach(r => {
+                const row = el('div', 'flex items-center justify-between text-sm mb-2');
+                const l = el('span', 'flex items-center gap-2'); const dot = el('span', 'w-3 h-3 rounded-full'); dot.style.background = WARNA_STATUS[r.status] || '#64748b';
+                l.appendChild(dot); l.appendChild(el('span', 'font-semibold capitalize', r.status)); row.appendChild(l);
+                row.appendChild(el('span', '', n(r.jumlah_pesanan) + ' pesanan (' + n(r.persen) + '%)')); b.appendChild(row);
+            });
+            b = card('c3', 3, 'Rata-rata nilai pesanan yang berhasil', 'Per pesanan kantin, bukan per checkout (satu checkout ke beberapa kantin = beberapa pesanan). Pesanan menunggu dan ditolak tidak dihitung.');
+            b.appendChild(el('p', 'text-2xl font-bold', rp(d.q3[0].rata_rata_nilai_pesanan_rp)));
+
+            // Query 4 Trend
+            b = card('c4', 4, 'Pendapatan dan jumlah pesanan berhasil per bulan', 'Hanya pesanan berstatus berhasil.');
+            const maxB = Math.max(1, ...d.q4.map(r => n(r.pendapatan_rp)));
+            const cols = el('div', 'flex items-end justify-around gap-4 h-52 border-b border-gray-200 dark:border-slate-600');
+            const labs = el('div', 'flex justify-around gap-4 mt-2 text-xs text-gray-600 dark:text-gray-300');
+            d.q4.forEach((r, i) => {
+                const col = el('div', 'flex flex-col items-center justify-end h-full flex-1');
+                col.appendChild(el('span', 'text-sm font-bold mb-1', Math.round(n(r.pendapatan_rp) / 1000) + 'k'));
+                const bar = el('div', 'w-full max-w-[90px] rounded-t-lg bar-grow'); bar.style.background = PAL[i % PAL.length];
+                bar.style.height = Math.max(4, Math.round(n(r.pendapatan_rp) / maxB * 130)) + 'px'; col.appendChild(bar); cols.appendChild(col);
+                labs.appendChild(el('span', 'flex-1 text-center', BULAN[+r.bulan.split('-')[1] - 1] + ' (' + n(r.pesanan_berhasil) + ' pesanan)'));
+            });
+            b.appendChild(cols); b.appendChild(labs);
+
+            // Query 5 Category (donut)
+            b = card('c5', 5, 'Kategori menu paling banyak dipesan', 'Porsi dari semua pesanan (termasuk menunggu/ditolak). Kategori dicatat saat pesanan dibuat; "menu-dihapus" = kategori tidak tercatat.');
+            const totalP = d.q5.reduce((a, c) => a + n(c.total_porsi), 0) || 1;
+            const NS = 'http://www.w3.org/2000/svg'; const svg = document.createElementNS(NS, 'svg');
+            svg.setAttribute('viewBox', '0 0 42 42'); svg.setAttribute('class', 'w-36 h-36 -rotate-90 shrink-0');
+            const flex = el('div', 'flex items-center gap-5 flex-wrap justify-center sm:justify-start'); const ul = el('ul', 'space-y-3 text-sm'); let off = 0;
+            d.q5.forEach(c => {
+                const info = KAT[c.kategori_menu] || [c.kategori_menu, '#94a3b8']; const pct = n(c.total_porsi) / totalP * 100;
+                const seg = document.createElementNS(NS, 'circle');
+                [['cx', 21], ['cy', 21], ['r', 15.915], ['fill', 'none'], ['stroke', info[1]], ['stroke-width', 7], ['stroke-dasharray', pct + ' ' + (100 - pct)], ['stroke-dashoffset', -off]].forEach(([k, v]) => seg.setAttribute(k, v));
+                svg.appendChild(seg); off += pct;
+                const li = el('li', 'flex items-start gap-2'); const dot = el('span', 'w-3 h-3 rounded-full mt-1.5 shrink-0'); dot.style.background = info[1];
+                const box = el('div'); box.appendChild(el('p', 'font-bold', info[0])); box.appendChild(el('p', 'text-xs text-gray-500 dark:text-gray-400', n(c.total_porsi) + ' porsi'));
+                li.appendChild(dot); li.appendChild(box); ul.appendChild(li);
+            });
+            flex.appendChild(svg); flex.appendChild(ul); b.appendChild(flex);
+
+            // Query 8 metode bayar
+            b = card('c8', 8, 'Jumlah pesanan berdasarkan metode pembayaran', 'Semua pesanan (semua status), dihitung per kantin; satu checkout ke beberapa kantin dihitung beberapa pesanan.');
+            const stack = el('div', 'flex h-24 rounded-xl overflow-hidden text-white font-semibold');
+            d.q8.forEach(r => {
+                const seg = el('div', 'flex flex-col items-center justify-center text-center'); seg.style.background = WARNA_BAYAR[r.metode_bayar] || '#64748b'; seg.style.width = n(r.persen) + '%';
+                seg.appendChild(el('span', 'text-lg', r.metode_bayar)); seg.appendChild(el('span', 'text-sm', n(r.jumlah_pesanan) + ' (' + n(r.persen) + '%)')); stack.appendChild(seg);
+            });
+            b.appendChild(stack);
+
+            // Query 11 jam tersibuk
+            b = card('c11', 11, 'Jam pemesanan tersibuk (WIB)', 'Semua pesanan, 10 jam teratas.');
+            bars(b, d.q11, r => 'Jam ' + String(r.jam_wib).padStart(2, '0') + ':00', 'jumlah_pesanan', r => n(r.jumlah_pesanan) + ' pesanan', (r, i) => PAL[i % PAL.length]);
+
+            // Query 6, 10, 9 Performance
+            b = card('c6', 6, '5 kantin dengan pendapatan tertinggi', 'Hanya pesanan berstatus berhasil.');
+            bars(b, d.q6, r => r.kantin, 'pendapatan_rp', r => rp(r.pendapatan_rp), (r, i) => PAL[i % PAL.length]);
+            b = card('c10', 10, 'Kantin dengan pesanan ditolak terbanyak', 'Semua pesanan; hanya kantin yang pernah menolak.');
+            table(b, [{ h: 'Kantin', f: r => r.kantin }, { h: 'Total', f: r => n(r.total_pesanan), num: 1 }, { h: 'Ditolak', f: r => n(r.ditolak), num: 1 }, { h: '% Ditolak', f: r => n(r.persen_ditolak) + '%', num: 1 }], d.q10);
+            b = card('c9', 9, '10 menu paling laris', 'Hanya pesanan berstatus berhasil.');
+            table(b, [{ h: 'Menu', f: r => r.menu }, { h: 'Kantin', f: r => r.kantin }, { h: 'Porsi', f: r => n(r.porsi_terjual), num: 1 }, { h: 'Omzet', f: r => rp(r.omzet_rp), num: 1 }], d.q9);
+
+            // Query 7 Status operasional
+            b = card('c7', 7, 'Pesanan berstatus menunggu yang perlu segera diproses', 'Pesanan yang belum dikonfirmasi atau ditolak, dari yang paling lama.');
+            if (d.q7.length) table(b, [{ h: 'Kode', f: r => r.kode_pesanan }, { h: 'Kantin', f: r => r.kantin }, { h: 'Pembeli', f: r => r.pembeli }, { h: 'Bayar', f: r => r.metode_bayar }, { h: 'Waktu pesan', f: r => r.waktu_pesan }, { h: 'Total', f: r => rp(r.total_rp), num: 1 }], d.q7);
+            else b.appendChild(el('p', 'text-sm text-emerald-600 font-semibold', 'Tidak ada pesanan yang menunggu.'));
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await KNG_AUTH.ready;
+            try { render(await KNG_API.get('/api/admin/stats')); }
+            catch (err) {
+                if (err.status === 401) { location.replace('admin_login.html'); return; }
+                const e = $('error'); e.textContent = err.message || 'Gagal memuat data.'; e.classList.remove('hidden');
+                $('periode').textContent = '';
+            }
+        });
+    </script>
+</body>
+</html>
