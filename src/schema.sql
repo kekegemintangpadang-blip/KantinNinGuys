@@ -91,3 +91,17 @@ CREATE INDEX IF NOT EXISTS idx_items_order ON order_items (order_id);
 -- Item dari menu yang sudah dihapus (menu_item_id NULL) tidak bisa diisi dan tetap NULL.
 ALTER TABLE order_items ADD COLUMN IF NOT EXISTS category VARCHAR(20) CHECK (category IN ('makanan-berat','camilan','minuman'));
 UPDATE order_items oi SET category = m.category FROM menu_items m WHERE oi.menu_item_id = m.id AND oi.category IS NULL;
+
+-- STATE PELANGGAN ANONIM (menggantikan localStorage browser): keranjang + struk terakhir.
+-- Pelanggan dikenali lewat cookie acak 'kng_cid' (yang disimpan hanya hash SHA-256-nya).
+CREATE TABLE IF NOT EXISTS customer_state (
+  cid_hash   CHAR(64) PRIMARY KEY,
+  cart       JSONB NOT NULL DEFAULT '[]',
+  last_order JSONB,
+  updated_at TIMESTAMP NOT NULL DEFAULT (now() AT TIME ZONE 'Asia/Jakarta')
+);
+-- Riwayat pesanan terikat ke pelanggan (cookie) yang sama
+ALTER TABLE checkouts ADD COLUMN IF NOT EXISTS customer_hash CHAR(64);
+CREATE INDEX IF NOT EXISTS idx_checkouts_customer ON checkouts (customer_hash);
+-- Bersihkan keranjang yang tidak disentuh > 60 hari
+DELETE FROM customer_state WHERE updated_at < (now() AT TIME ZONE 'Asia/Jakarta') - INTERVAL '60 days';
