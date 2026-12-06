@@ -3,14 +3,15 @@
    ========================================================== */
 (function () {
   try {
-    const savedTheme = localStorage.getItem('kng_theme');
+    const m = document.cookie.match(/(?:^|;\s*)kng_theme=(dark|light)/);
+    const savedTheme = m ? m[1] : null;
     document.documentElement.classList.toggle('dark', savedTheme === 'dark');
   } catch (error) { console.warn('Preferensi tema tidak dapat dibaca.', error); }
 })();
 
 function toggleDarkMode() {
   const isDark = document.documentElement.classList.toggle('dark');
-  try { localStorage.setItem('kng_theme', isDark ? 'dark' : 'light'); }
+  try { document.cookie = 'kng_theme=' + (isDark ? 'dark' : 'light') + '; Path=/; Max-Age=31536000; SameSite=Lax'; }
   catch (error) { console.warn('Preferensi tema tidak dapat disimpan.', error); }
   document.querySelectorAll('[data-theme-icon]').forEach(icon => {
     icon.className = isDark ? 'fa-solid fa-sun text-base' : 'fa-solid fa-moon text-base';
