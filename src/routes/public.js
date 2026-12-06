@@ -3,6 +3,7 @@ import { tx } from '../db.js';
 import { newToken } from '../auth.js';
 import { clean, normPhone, PHONE_RE, newCode, decodeImageDataUrl, writeImage, removeFile } from '../util.js';
 import { loadOrders, menuRow, MENU_SELECT } from '../orders.js';
+import { customer } from './customer.js';
 
 const MAX_PROOF_BYTES = 1024 * 1024;   // front-end sudah memperkecil foto, jadi 1 MB lebih dari cukup
 
@@ -35,6 +36,7 @@ export function registerPublic(router) {
   router.post('/api/orders', async (ctx) => {
     const { res, db, config } = ctx;
     ctx.rate(`order:${ctx.ip}`, 15, 10 * 60 * 1000);
+    const cust = customer(ctx);
     const body = await ctx.body(4 * 1024 * 1024);
 
     const name = clean(body.name, 40);
@@ -101,9 +103,9 @@ export function registerPublic(router) {
         try {
           result = await tx(db, async (t) => {
             const checkoutKode = newCode('CO');
-            const { rows: [co] } = await t.run(`INSERT INTO checkouts (kode, public_token, buyer_name, buyer_phone, payment_method, note, total)
-              VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
-              [checkoutKode, token, name, phone, payment, note, grand]);
+            const { rows: [co] } = await t.run(`INSERT INTO checkouts (kode, public_token, buyer_name, buyer_phone, payment_method, note, total, customer_hash)
+              VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`,
+              [checkoutKode, token, name, phone, payment, note, grand, cust.hash]);
             for (const g of list) {
               const { rows: [o] } = await t.run(`INSERT INTO orders (kode, checkout_id, tenant_id, subtotal, discount, total, proof_file)
                 VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
@@ -124,10 +126,15 @@ export function registerPublic(router) {
         }
       }
       const orders = (await loadOrders(db, 'c.kode = $1', [result.checkoutKode])).reverse();
-      json(res, 201, {
-        checkoutId: result.checkoutKode, token, ts: orders[0].ts, date: orders[0].date,
+      const receipt = {
+        checkoutId: result.checkoutKode, ts: orders[0].ts, date: orders[0].date,
         name, phone, payment, note, total: grand, orders
-      });
+      };
+      // Struk terakhir disimpan di server (bukan localStorage) dan keranjang dikosongkan
+      await db.run(`INSERT INTO customer_state (cid_hash, cart, last_order) VALUES ($1, '[]'::jsonb, $2::jsonb)
+                    ON CONFLICT (cid_hash) DO UPDATE SET cart = '[]'::jsonb, last_order = EXCLUDED.last_order,
+                    updated_at = (now() AT TIME ZONE 'Asia/Jakarta')`, [cust.hash, JSON.stringify(receipt)]);
+      json(res, 201, { ...receipt, token }, cust.setCookie || {});
     } catch (e) {
       for (const f of proofFiles.values()) removeFile(config.proofDir, f);
       throw e;
@@ -141,9 +148,10 @@ export function registerPublic(router) {
     ctx.rate(`hist:${ctx.ip}`, 120, 60 * 1000);
     const body = await ctx.body(64 * 1024);
     const tokens = (Array.isArray(body.tokens) ? body.tokens : []).filter(t => typeof t === 'string' && t.length >= 20 && t.length <= 64).slice(0, 60);
-    if (!tokens.length) return json(res, 200, []);
-    const checkouts = (await db.all('SELECT id FROM checkouts WHERE public_token = ANY($1)', [tokens])).map(r => r.id);
-    if (!checkouts.length) return json(res, 200, []);
-    json(res, 200, await loadOrders(db, 'o.checkout_id = ANY($1)', [checkouts], { limit: 100 }));
+    // Riwayat dikenali dari cookie pelanggan (server-side); token lama tetap diterima untuk kompatibilitas
+    const cust = customer(ctx);
+    const checkouts = (await db.all('SELECT id FROM checkouts WHERE customer_hash = $1 OR public_token = ANY($2) ORDER BY id DESC LIMIT 60', [cust.hash, tokens])).map(r => r.id);
+    if (!checkouts.length) return json(res, 200, [], cust.setCookie || {});
+    json(res, 200, await loadOrders(db, 'o.checkout_id = ANY($1)', [checkouts], { limit: 100 }), cust.setCookie || {});
   });
 }
