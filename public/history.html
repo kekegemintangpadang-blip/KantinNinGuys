@@ -81,12 +81,9 @@
             ditolak:  { label: 'Pembayaran Ditolak',  badge: 'bg-rose-100 text-rose-700', pay: 'text-rose-600' }
         };
 
-        // Riwayat diambil dari server memakai token rahasia checkout yang tersimpan di browser ini
+        // Riwayat diambil dari server berdasarkan cookie pelanggan (tanpa localStorage)
         async function readOrders() {
-            let tokens = [];
-            try { tokens = JSON.parse(localStorage.getItem('kng_tokens')) || []; } catch (e) {}
-            if (!tokens.length) return [];
-            return await KNG_API.post('/api/history', { tokens });
+            return await KNG_API.post('/api/history', {});
         }
 
         async function renderOrderHistory() {
@@ -144,9 +141,9 @@
             }).join('');
         }
 
-        function clearHistory() {
+        async function clearHistory() {
             if (confirm('Hapus riwayat pesanan dari perangkat ini? (Pesanan di kantin tidak terhapus) 🗑️')) {
-                localStorage.removeItem('kng_tokens');
+                try { await KNG_API.del('/api/history'); } catch (e) { alert(e.message || 'Gagal menghapus riwayat.'); }
                 renderOrderHistory();
             }
         }
