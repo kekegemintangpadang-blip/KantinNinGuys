@@ -1,0 +1,49 @@
+/* ==========================================================
+   PERBAIKAN TAMPILAN MOBILE & MODE GELAP (dipakai semua halaman)
+   ========================================================== */
+
+/* Cegah halaman bergeser kiri-kanan; warna dasar halaman mengikuti tema
+   supaya tidak ada "garis terang" di tepi saat mode malam */
+html {
+    overflow-x: hidden;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    background-color: #f9fafb;
+}
+html.dark {
+    background-color: #0f172a;
+    color-scheme: dark; /* scrollbar & kontrol form ikut gelap */
+}
+html { min-height: 100%; }
+body {
+    max-width: 100%;
+    overflow-wrap: break-word;
+    min-height: 100vh;
+    min-height: 100dvh;          /* tinggi layar HP yang sebenarnya (tanpa bar browser) */
+    background-color: #f9fafb;   /* warna latar penuh, tidak ada sisi yang "terpotong" */
+    /* aman dari poni / bar gesture di HP */
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+}
+html.dark body { background-color: #0f172a; }
+img, video, canvas { max-width: 100%; }
+
+/* Filter kantin & kategori: status aktif satu gaya untuk terang & gelap */
+.tenant-btn.active,
+.category-btn.active {
+    background-color: #ff758f !important;
+    border-color: #ff758f !important;
+    color: #ffffff !important;
+}
+
+/* Mode gelap: hilangkan garis/tepi yang terlalu terang */
+html.dark header { border-color: #1e293b !important; }
+html.dark footer { border-color: #1e293b !important; }
+html.dark input::placeholder { color: #64748b; }
+
+/* Layar kecil */
+@media (max-width: 639px) {
+    main { padding-left: 1rem; padding-right: 1rem; }
+    footer { padding-bottom: calc(1.5rem + env(safe-area-inset-bottom)); }
+    .menu-card:hover { transform: none; box-shadow: none; } /* tidak "loncat" saat disentuh */
+}
