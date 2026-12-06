@@ -1,0 +1,40 @@
+DAFTAR FOTO MENU - KantinNinGuys
+
+No | Nama file | Menu | Kantin | Harga
+----------------------------------------------------------------------------------------------------
+01 | 01-nasi-ayam-geprek-sambal-ijo.jpg | Nasi Ayam Geprek Sambal Ijo | Kantin FEB | Rp 18.000
+02 | 02-roti-bakar-coklat-keju.jpg | Roti Bakar Coklat Keju | Kantin FEB | Rp 12.000
+03 | 03-kentang-goreng-crispy.jpg | Kentang Goreng Crispy | Kantin FEB | Rp 11.000
+04 | 04-es-teh-lemon.jpg | Es Teh Lemon | Kantin FEB | Rp 8.000
+05 | 05-ramen-chashu-spicy-pacil.jpg | Ramen Chashu Spicy Pacil | Kantin Pacil | Rp 25.000
+06 | 06-takoyaki-original.jpg | Takoyaki Original | Kantin Pacil | Rp 13.000
+07 | 07-dimsum-mentai.jpg | Dimsum Mentai | Kantin Pacil | Rp 15.000
+08 | 08-thai-tea-boba.jpg | Thai Tea Boba | Kantin Pacil | Rp 12.000
+09 | 09-soto-ayam-lamongan-fkg.jpg | Soto Ayam Lamongan FKG | Kantin FKG | Rp 16.000
+10 | 10-pisang-goreng-madu.jpg | Pisang Goreng Madu | Kantin FKG | Rp 9.000
+11 | 11-risol-mayo.jpg | Risol Mayo | Kantin FKG | Rp 8.000
+12 | 12-es-jeruk-peras.jpg | Es Jeruk Peras | Kantin FKG | Rp 7.000
+13 | 13-kebab-beef-cheese-fisip.jpg | Kebab Beef Cheese FISIP | Kantin FISIP | Rp 15.000
+14 | 14-nasi-goreng-spesial-fisip.jpg | Nasi Goreng Spesial FISIP | Kantin FISIP | Rp 17.000
+15 | 15-cireng-isi-ayam.jpg | Cireng Isi Ayam | Kantin FISIP | Rp 9.000
+16 | 16-kopi-susu-gula-aren.jpg | Kopi Susu Gula Aren | Kantin FISIP | Rp 13.000
+17 | 17-matcha-latte-ice-fib.jpg | Matcha Latte Ice FIB | Kantin FIB | Rp 12.000
+18 | 18-chicken-katsu-curry-fib.jpg | Chicken Katsu Curry FIB | Kantin FIB | Rp 22.000
+19 | 19-onigiri-tuna-mayo.jpg | Onigiri Tuna Mayo | Kantin FIB | Rp 10.000
+20 | 20-dorayaki-coklat.jpg | Dorayaki Coklat | Kantin FIB | Rp 8.000
+21 | 21-salad-buah-healthy-fkm.jpg | Salad Buah Healthy FKM | Kantin FKM | Rp 14.000
+22 | 22-gado-gado-lontong-fkm.jpg | Gado-Gado Lontong FKM | Kantin FKM | Rp 15.000
+23 | 23-smoothie-mangga.jpg | Smoothie Mangga | Kantin FKM | Rp 12.000
+24 | 24-tahu-crispy.jpg | Tahu Crispy | Kantin FKM | Rp 8.000
+25 | 25-mie-ayam-pangsit-psikologi.jpg | Mie Ayam Pangsit Psikologi | Kantin Psikologi | Rp 16.000
+26 | 26-siomay-bandung.jpg | Siomay Bandung | Kantin Psikologi | Rp 12.000
+27 | 27-churros-cokelat.jpg | Churros Cokelat | Kantin Psikologi | Rp 11.000
+28 | 28-cold-brew-latte.jpg | Cold Brew Latte | Kantin Psikologi | Rp 14.000
+29 | 29-nasi-ayam-bakar-farmasi.jpg | Nasi Ayam Bakar Farmasi | Kantin Farmasi | Rp 19.000
+30 | 30-bolu-kukus-pandan.jpg | Bolu Kukus Pandan | Kantin Farmasi | Rp 7.000
+31 | 31-sosis-bakar-jumbo.jpg | Sosis Bakar Jumbo | Kantin Farmasi | Rp 9.000
+32 | 32-jus-alpukat.jpg | Jus Alpukat | Kantin Farmasi | Rp 12.000
+33 | 33-nasi-rendang-hukum.jpg | Nasi Rendang Hukum | Kantin Hukum | Rp 24.000
+34 | 34-martabak-mini.jpg | Martabak Mini | Kantin Hukum | Rp 11.000
+35 | 35-pempek-kapal-selam.jpg | Pempek Kapal Selam | Kantin Hukum | Rp 14.000
+36 | 36-es-kopi-susu-hukum.jpg | Es Kopi Susu Hukum | Kantin Hukum | Rp 11.000
