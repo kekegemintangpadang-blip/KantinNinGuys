@@ -9,6 +9,21 @@ const config = makeConfig();
 fs.mkdirSync(config.menuDir, { recursive: true });
 fs.mkdirSync(config.proofDir, { recursive: true, mode: 0o700 });
 
+// Penyimpanan permanen: foto menu & bukti transfer ada di config.dataDir. Pastikan bisa ditulis.
+try {
+  const probe = path.join(config.dataDir, '.write-test');
+  fs.writeFileSync(probe, 'ok'); fs.unlinkSync(probe);
+} catch (e) {
+  console.error(`[FATAL] Folder data tidak bisa ditulis: ${config.dataDir} (${e.message}). Periksa Volume / DATA_DIR.`);
+  process.exit(1);
+}
+if ((process.env.RAILWAY_ENVIRONMENT || process.env.RAILWAY_PROJECT_ID) && !process.env.DATA_DIR && !process.env.RAILWAY_VOLUME_MOUNT_PATH) {
+  console.warn('[PERINGATAN] Berjalan di Railway TANPA Volume: foto menu & bukti transfer akan HILANG saat restart/redeploy. ' +
+    'Tambahkan Volume (mount path /data) di Settings > Volumes.');
+} else {
+  console.log(`Penyimpanan file permanen: ${config.dataDir}`);
+}
+
 const db = await openDb({ url: config.databaseUrl, ssl: config.databaseSsl });
 const created = await seed(db);
 
